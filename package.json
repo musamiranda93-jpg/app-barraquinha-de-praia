@@ -1,0 +1,16 @@
+{
+  "name": "barraca-do-sol",
+  "version": "1.0.0",
+  "description": "Pedidos digitais para barraca de praia: o cliente pede pelo celular e a barraca acompanha num painel.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "rede": "node server.js --rede",
+    "dev": "node --watch-path=server.js --watch-path=src --watch-path=public server.js",
+    "test": "node --test test/"
+  }
+}
