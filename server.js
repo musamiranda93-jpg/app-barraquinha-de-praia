@@ -7,12 +7,14 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CATEGORIAS } from './src/cardapio.js';
 import { criarStore, ErroApi, lerNumeroPedido } from './src/store.js';
 
 const RAIZ = path.dirname(fileURLToPath(import.meta.url));
+// Na Vercel o código pode ser empacotado em outra pasta; aí os arquivos ficam na pasta de trabalho.
+const PUBLICO = [path.join(RAIZ, 'public'), path.join(process.cwd(), 'public')].find((d) => existsSync(d)) ?? path.join(RAIZ, 'public');
 const LIMITE_CORPO = 10_000; // bytes
 const MAX_CONEXOES_TEMPO_REAL = 500;
 
@@ -107,7 +109,7 @@ function enviarJson(res, status, corpo, extra = {}) {
   res.end(texto);
 }
 
-export function criarServidor({ store = criarStore(), publico = path.join(RAIZ, 'public'), log = false } = {}) {
+export function criarServidor({ store = criarStore(), publico = PUBLICO, log = false } = {}) {
   const arquivos = carregarArquivos(publico);
   const conexoes = new Set();
 
@@ -248,4 +250,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const desligar = () => { servidor.close(); process.exit(0); };
   process.on('SIGINT', desligar);
   process.on('SIGTERM', desligar);
+}
+
+// Uso como função da Vercel (ou outra hospedagem que chama um handler por pedido).
+let servidorDaFuncao;
+export default function handler(req, res) {
+  servidorDaFuncao ??= criarServidor({ log: false });
+  servidorDaFuncao.emit('request', req, res);
 }
